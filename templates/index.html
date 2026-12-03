@@ -77,6 +77,10 @@
             background: #dc2626; color: #fff; border: none; padding: 6px 12px;
             border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer;
         }
+        .btn-success {
+            background: #16a34a; color: #fff; border: none; padding: 6px 12px;
+            border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+        }
 
         .main-container { max-width: 1160px; margin: 24px auto; padding: 0 20px; }
         .alert-ok {
@@ -159,9 +163,9 @@
             background: #dbeafe; color: var(--accent-secondary); border: 1px solid #93c5fd;
             padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
         }
-        .badge-orange {
-            background: #ffedd5; color: #c2410c; border: 1px solid #fdba74;
-        }
+        .badge-orange { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+        .badge-active { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .badge-inactive { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
         /* --- BARRAS DE GRÁFICOS --- */
         .chart-list { display: flex; flex-direction: column; gap: 14px; }
@@ -176,7 +180,7 @@
             border-radius: 999px; overflow: hidden;
         }
         .bar-fill {
-            height: 100%; border-radius: 999px; min-width: 6px;
+            width: var(--bar-width); height: 100%; border-radius: 999px; min-width: 6px;
             animation: growBar 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
         .fill-orange { background: linear-gradient(90deg, #f97316, #ea580c); }
@@ -186,7 +190,7 @@
 
         /* --- FORMULARIOS Y TABLAS --- */
         .form-grid {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
             gap: 12px; align-items: end;
         }
         .field label { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
@@ -249,8 +253,8 @@
             <!-- 4 TARJETAS KPI -->
             <div class="stats-grid">
                 <div class="stat-card">
-                    <div class="stat-number count-up" data-target="{{ personajes|length }}">{{ personajes|length }}</div>
-                    <div class="stat-label">Guerreros Activos</div>
+                    <div class="stat-number count-up" data-target="{{ todos_personajes|length }}">{{ todos_personajes|length }}</div>
+                    <div class="stat-label">Guerreros Totales ({{ personajes|length }} activos)</div>
                     <div class="stat-detail">Ki promedio: {{ "{:,}".format(dashboard_data.ki_promedio) }}</div>
                 </div>
                 <div class="stat-card">
@@ -277,23 +281,24 @@
                     <div class="card-header">
                         <div>
                             <h2 class="card-title">1. Nivel de Ki Base por Guerrero</h2>
-                            <p class="card-sub">Comparativa de poder base en MySQL</p>
+                            <p class="card-sub">Comparativa de poder base en MySQL (activos e inactivos)</p>
                         </div>
-                        <span class="badge badge-orange">{{ personajes|length }} Personajes</span>
+                        <span class="badge badge-orange">{{ todos_personajes|length }} Personajes</span>
                     </div>
                     <div class="chart-list">
                         {% set max_ki = dashboard_data.ki_maximo if dashboard_data.ki_maximo > 0 else 1 %}
-                        {% for p in personajes %}
+                        {% for p in todos_personajes %}
                         {% set pct_p = ((p.ki_base / max_ki) * 100) | round(1) %}
                         <div>
                             <div class="chart-item-head">
-                                <span class="chart-item-name">{{ p.nombre }} <small style="color:#64748b; font-weight:500;">({{ p.raza }})</small></span>
+                                <span class="chart-item-name">
+                                    {{ p.nombre }}
+                                    <small style="color:#64748b; font-weight:500;">({{ p.raza }} · {{ 'Activo' if p.activo else 'Inactivo' }})</small>
+                                </span>
                                 <span class="chart-item-val">{{ "{:,}".format(p.ki_base) }} Ki</span>
                             </div>
                             <div class="bar-track">
-                                <svg width="100%" height="12" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ p.nombre }}: {{ pct_p }} por ciento">
-                                    <rect width="{{ pct_p }}" height="12" rx="6" fill="#ea580c"></rect>
-                                </svg>
+                                <div class="bar-fill fill-orange" style="--bar-width: {{ pct_p }}%;"></div>
                             </div>
                         </div>
                         {% else %}
@@ -312,7 +317,7 @@
                         <span class="badge">{{ sagas|length }} Sagas</span>
                     </div>
                     <div class="chart-list">
-                        {% set total_p = personajes|length if personajes|length > 0 else 1 %}
+                        {% set total_p = todos_personajes|length if todos_personajes|length > 0 else 1 %}
                         {% for i in range(dashboard_data.sagas_labels | length) %}
                         {% set s_nombre = dashboard_data.sagas_labels[i] %}
                         {% set s_cant = dashboard_data.sagas_conteo[i] %}
@@ -323,9 +328,7 @@
                                 <span class="chart-item-val">{{ s_cant }} guerreros ({{ pct_s }}%)</span>
                             </div>
                             <div class="bar-track">
-                                <svg width="100%" height="12" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ s_nombre }}: {{ pct_s }} por ciento">
-                                    <rect width="{{ pct_s }}" height="12" rx="6" fill="#2563eb"></rect>
-                                </svg>
+                                <div class="bar-fill fill-blue" style="--bar-width: {{ pct_s }}%;"></div>
                             </div>
                         </div>
                         {% else %}
@@ -353,7 +356,7 @@
                                 <span class="chart-item-val">x{{ t.multiplicador_ki }}</span>
                             </div>
                             <div class="bar-track">
-                                <div class="bar-fill fill-teal" style="--bar-width: {{ pct_t }}%; width: var(--bar-width);"></div>
+                                <div class="bar-fill fill-teal" style="--bar-width: {{ pct_t }}%;"></div>
                             </div>
                         </div>
                         {% else %}
@@ -384,9 +387,7 @@
                                     <span class="chart-item-val">{{ g_victorias }} victorias ({{ pct_c }}%)</span>
                                 </div>
                                 <div class="bar-track">
-                                    <svg width="100%" height="12" viewBox="0 0 100 12" preserveAspectRatio="none" role="img" aria-label="{{ g_nombre }}: {{ pct_c }} por ciento">
-                                        <rect width="{{ pct_c }}" height="12" rx="6" fill="#8b5cf6"></rect>
-                                    </svg>
+                                    <div class="bar-fill fill-purple" {{ ('style="width: ' ~ pct_c ~ '%;"') | safe }}></div>
                                 </div>
                             </div>
                             {% endfor %}
@@ -403,8 +404,8 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Registrar Nuevo Guerrero (con imagen opcional)</h2>
-                        <p class="card-sub">Guarda los datos y la ruta de imagen en MySQL</p>
+                        <h2 class="card-title">Registrar Nuevo Guerrero (Activo o Inactivo + Imagen)</h2>
+                        <p class="card-sub">Elige si nace activo o inactivo y guárdalo directamente en MySQL</p>
                     </div>
                 </div>
                 <form action="/web/personajes/crear" method="post" enctype="multipart/form-data" class="form-grid">
@@ -423,9 +424,16 @@
                     <div class="field">
                         <label>Saga</label>
                         <select name="saga_id" required>
-                            {% for s in sagas %}
-                            <option value="{{ s.id }}">{{ s.nombre }}</option>
+                            {% for s in todas_sagas %}
+                            <option value="{{ s.id }}">{{ s.nombre }}{% if not s.activo %} (Inactiva){% endif %}</option>
                             {% endfor %}
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Estado Inicial</label>
+                        <select name="activo" required>
+                            <option value="true" selected>Activo</option>
+                            <option value="false">Inactivo</option>
                         </select>
                     </div>
                     <div class="field">
@@ -439,7 +447,7 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Subir o Actualizar Imagen de Guerrero Existente</h2>
+                        <h2 class="card-title">Subir o Actualizar Imagen de Guerrero (Activos e Inactivos)</h2>
                         <p class="card-sub">Guarda el archivo en el proyecto (static/uploads) y actualiza MySQL</p>
                     </div>
                 </div>
@@ -447,8 +455,8 @@
                     <div class="field">
                         <label>Seleccionar Guerrero</label>
                         <select name="personaje_id" required>
-                            {% for p in personajes %}
-                            <option value="{{ p.id }}">#{{ p.id }} - {{ p.nombre }} ({{ p.raza }})</option>
+                            {% for p in todos_personajes %}
+                            <option value="{{ p.id }}">#{{ p.id }} - {{ p.nombre }} ({{ p.raza }}) · {{ 'Activo' if p.activo else 'Inactivo' }}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -463,7 +471,7 @@
             <div class="card">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title">Guerreros Registrados</h2>
+                        <h2 class="card-title">Todos los Guerreros en Base de Datos (Activos e Inactivos)</h2>
                         {% if q %}<p class="card-sub">Filtro activo: "{{ q }}" (<a href="/?tab=personajes">ver todos</a>)</p>{% endif %}
                     </div>
                     <span class="badge">{{ personajes_filtrados|length }} mostrados</span>
@@ -477,6 +485,7 @@
                             <th>Raza</th>
                             <th>Ki Base</th>
                             <th>Saga ID</th>
+                            <th>Estado</th>
                             <th>Acción</th>
                         </tr>
                     </thead>
@@ -496,8 +505,19 @@
                             <td>{{ "{:,}".format(p.ki_base) }}</td>
                             <td>{{ p.saga_id }}</td>
                             <td>
-                                <form action="/web/personajes/eliminar/{{ p.id }}" method="post">
-                                    <button type="submit" class="btn-danger">Eliminar</button>
+                                {% if p.activo %}
+                                <span class="badge badge-active">Activo</span>
+                                {% else %}
+                                <span class="badge badge-inactive">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form action="/web/personajes/estado/{{ p.id }}" method="post" style="display:inline;">
+                                    {% if p.activo %}
+                                    <button type="submit" class="btn-danger">Desactivar</button>
+                                    {% else %}
+                                    <button type="submit" class="btn-success">Activar</button>
+                                    {% endif %}
                                 </form>
                             </td>
                         </tr>
@@ -613,14 +633,14 @@
         <section id="tab-combates" class="tab-panel {% if active_tab == 'combates' %}active{% endif %}">
             <div class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Simular y Guardar Combate</h2>
+                    <h2 class="card-title">Simular y Guardar Combate (Activos e Inactivos)</h2>
                 </div>
                 <form action="/web/combates/crear" method="post" class="form-grid">
                     <div class="field">
                         <label>Atacante</label>
                         <select name="personaje_atacante_id" required>
-                            {% for p in personajes %}
-                            <option value="{{ p.id }}">{{ p.nombre }} (Ki: {{ p.ki_base }})</option>
+                            {% for p in todos_personajes %}
+                            <option value="{{ p.id }}">{{ p.nombre }} (Ki: {{ p.ki_base }}){% if not p.activo %} [Inactivo]{% endif %}</option>
                             {% endfor %}
                         </select>
                     </div>
@@ -636,8 +656,8 @@
                     <div class="field">
                         <label>Defensor</label>
                         <select name="personaje_defensor_id" required>
-                            {% for p in personajes %}
-                            <option value="{{ p.id }}">{{ p.nombre }} (Ki: {{ p.ki_base }})</option>
+                            {% for p in todos_personajes %}
+                            <option value="{{ p.id }}">{{ p.nombre }} (Ki: {{ p.ki_base }}){% if not p.activo %} [Inactivo]{% endif %}</option>
                             {% endfor %}
                         </select>
                     </div>
