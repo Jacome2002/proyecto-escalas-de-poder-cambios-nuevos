@@ -1,15 +1,51 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="hero">
-  <h1>Rastreador de Ki — Dragon Ball Z</h1>
-  <p class="subtitle">
-    Sistema web y API REST en FastAPI conectado a MySQL para gestionar guerreros, sagas, transformaciones y simulaciones de combate.
-  </p>
-  <div class="hero-actions">
-    <a class="btn" href="/personajes-web">Ver Guerreros</a>
-    <a class="btn btn-outline" href="/sagas-web">Explorar Sagas</a>
-    <a class="btn btn-outline" href="/docs" target="_blank">Probar API (Swagger)</a>
-  </div>
+<section class="hero-card">
+    <div>
+        <div class="hero-kicker">PROYECTO ACADÉMICO · FASTAPI + MYSQL</div>
+        <h1 class="hero-title">Tu próximo combate empieza aquí.</h1>
+        <p class="hero-subtitle">Gestiona guerreros, sagas, transformaciones y simulaciones de Ki en tiempo real conectados a MySQL.</p>
+    </div>
+    <a href="/personajes-web" class="btn-mint" style="padding: 12px 22px; font-size: 0.95rem;">Explorar guerreros</a>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-number">{{ total_personajes }}</div>
+        <div class="stat-label">Guerreros activos</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ total_sagas }}</div>
+        <div class="stat-label">Sagas registradas</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ total_transformaciones }}</div>
+        <div class="stat-label">Transformaciones</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ total_combates }}</div>
+        <div class="stat-label">Combates simulados</div>
+    </div>
+</section>
+
+<section class="chart-card">
+    <div class="chart-header">
+        <div>
+            <h2 class="chart-title">Guerreros por raza</h2>
+            <p class="chart-subtitle">Distribución en tiempo real desde MySQL</p>
+        </div>
+        <span class="pill-badge">{{ total_personajes }} guerreros activos</span>
+    </div>
+
+    {% for item in razas_stats %}
+    <div class="bar-row">
+        <span class="bar-label">{{ item.raza }}</span>
+        <div class="bar-track">
+            <progress class="bar-fill" value="{{ item.porcentaje }}" max="100"></progress>
+        </div>
+        <span class="bar-value">{{ item.cantidad }}</span>
+    </div>
+    {% endfor %}
 </section>
 {% endblock %}
