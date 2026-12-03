@@ -1,29 +1,31 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ title | default("Escalas de Poder DBZ") }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title or "DBZ Scales - Rastreador de Ki" }}</title>
+    <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <nav>
-    <a class="brand" href="/">⚡ DBZ Power Scales</a>
-    <ul class="nav-links">
-      <li><a href="/">Inicio</a></li>
-      <li><a href="/personajes-web">Guerreros</a></li>
-      <li><a href="/sagas-web">Sagas</a></li>
-      <li><a href="/docs" target="_blank">API Docs</a></li>
-    </ul>
-    <a href="/subir-imagen-web">Subir Imagen</a>
-  </nav>
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="/" class="brand"><span>DBZ</span>SCALES</a>
+            <div class="nav-links">
+                <a href="/">Inicio</a>
+                <a href="/personajes-web">Guerreros</a>
+                <a href="/sagas-web">Sagas</a>
+                <a href="/subir-imagen-web">Subir Imagen</a>
+                <a href="/docs" target="_blank">API</a>
+            </div>
+        </div>
+        <form class="nav-search" action="/personajes-web" method="get">
+            <input type="text" name="q" placeholder="Buscar guerrero o raza..." value="{{ q or '' }}">
+            <button type="submit" class="btn-mint">Buscar</button>
+        </form>
+    </nav>
 
-  <main>
-    {% block content %}{% endblock %}
-  </main>
-
-  <footer>
-    Proyecto FastAPI + SQLModel + MySQL (Railway)
-  </footer>
+    <main class="main-container">
+        {% block content %}{% endblock %}
+    </main>
 </body>
 </html>
