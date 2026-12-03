@@ -29,19 +29,19 @@ El proyecto sigue una arquitectura modular separada por responsabilidades:
 ```mermaid
 erDiagram
     SAGAS ||--o{ PERSONAJES : contiene
-    PERSONAJES ||--o{ COMBATES : "participa (atacante/defensor)"
+    PERSONAJES ||--o{ COMBATES : participa
 
     SAGAS {
         int id PK
         string nombre
         int orden_cronologico
-        bool activo
+        boolean activo
     }
     TRANSFORMACIONES {
         int id PK
         string nombre
         float multiplicador_ki
-        bool activo
+        boolean activo
     }
     PERSONAJES {
         int id PK
@@ -49,7 +49,7 @@ erDiagram
         string raza
         int ki_base
         int saga_id FK
-        bool activo
+        boolean activo
     }
     COMBATES {
         int id PK
@@ -61,10 +61,10 @@ erDiagram
         int ki_efectivo_atacante
         int ki_efectivo_defensor
         int diferencia_ki
-        bool rastreador_explota
+        boolean rastreador_explota
         string mensaje_combate
-        bool activo
-    }'''
+        boolean activo
+    }
 
 
 Project structure
