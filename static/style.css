@@ -1,13 +1,15 @@
 :root {
-    --bg-main: #0e151b;
-    --bg-card: #162029;
-    --bg-input: #101820;
-    --border-subtle: #243340;
-    --text-main: #f1f5f9;
-    --text-muted: #8fa3b5;
-    --accent: #6ee7b7;
-    --accent-hover: #52d6a2;
-    --accent-text: #091a14;
+    --bg-main: #f1f5f9;
+    --bg-nav: #ffffff;
+    --bg-card: #ffffff;
+    --bg-input: #f8fafc;
+    --border-subtle: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #475569;
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --accent-secondary: #2563eb;
+    --accent-text: #ffffff;
 }
 
 * {
@@ -25,7 +27,7 @@ body {
 
 /* --- NAVBAR --- */
 .navbar {
-    background-color: #111921;
+    background-color: var(--bg-nav);
     border-bottom: 1px solid var(--border-subtle);
     padding: 14px 32px;
     display: flex;
@@ -33,6 +35,7 @@ body {
     align-items: center;
     flex-wrap: wrap;
     gap: 16px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .nav-left {
@@ -43,7 +46,7 @@ body {
 }
 
 .brand {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
     font-weight: 800;
     letter-spacing: 0.5px;
     text-decoration: none;
@@ -64,7 +67,7 @@ body {
     color: var(--text-muted);
     text-decoration: none;
     font-size: 0.92rem;
-    font-weight: 500;
+    font-weight: 600;
     transition: color 0.2s;
 }
 
@@ -120,8 +123,8 @@ body {
 
 /* --- HERO CARD --- */
 .hero-card {
-    background: linear-gradient(135deg, #182530 0%, #141e26 100%);
-    border: 1px solid var(--border-subtle);
+    background: linear-gradient(135deg, #fff7ed 0%, #eff6ff 100%);
+    border: 1px solid #fed7aa;
     border-radius: 16px;
     padding: 34px 36px;
     display: flex;
@@ -134,9 +137,9 @@ body {
 
 .hero-kicker {
     font-size: 0.75rem;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 1px;
-    color: var(--accent);
+    color: var(--accent-secondary);
     text-transform: uppercase;
     margin-bottom: 8px;
 }
@@ -145,7 +148,7 @@ body {
     font-size: 1.95rem;
     font-weight: 800;
     margin-bottom: 8px;
-    color: #ffffff;
+    color: var(--text-main);
 }
 
 .hero-subtitle {
@@ -167,17 +170,19 @@ body {
     border: 1px solid var(--border-subtle);
     border-radius: 14px;
     padding: 22px 24px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .stat-number {
     font-size: 1.85rem;
     font-weight: 800;
-    color: #ffffff;
+    color: var(--accent);
     margin-bottom: 4px;
 }
 
 .stat-label {
     font-size: 0.88rem;
+    font-weight: 600;
     color: var(--text-muted);
 }
 
@@ -187,6 +192,7 @@ body {
     border: 1px solid var(--border-subtle);
     border-radius: 16px;
     padding: 26px 28px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .chart-header {
@@ -201,6 +207,7 @@ body {
 .chart-title {
     font-size: 1.15rem;
     font-weight: 700;
+    color: var(--text-main);
 }
 
 .chart-subtitle {
@@ -210,13 +217,13 @@ body {
 }
 
 .pill-badge {
-    background-color: rgba(110, 231, 183, 0.14);
-    color: var(--accent);
-    border: 1px solid rgba(110, 231, 183, 0.35);
+    background-color: #dbeafe;
+    color: var(--accent-secondary);
+    border: 1px solid #93c5fd;
     padding: 5px 12px;
     border-radius: 999px;
     font-size: 0.8rem;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .bar-row {
@@ -230,19 +237,18 @@ body {
 .bar-label {
     font-size: 0.9rem;
     color: var(--text-main);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .bar-track {
-    background-color: #10171e;
+    background-color: #e2e8f0;
     height: 10px;
     border-radius: 999px;
     overflow: hidden;
-    border: 1px solid #1f2d38;
 }
 
 .bar-fill {
-    background-color: var(--accent);
+    background: linear-gradient(90deg, var(--accent-secondary) 0%, var(--accent) 100%);
     height: 100%;
     border-radius: 999px;
 }
@@ -254,7 +260,7 @@ body {
     color: var(--text-main);
 }
 
-/* --- ESTILOS PARA VISTAS SECUNDARIAS (TABLAS, TARJETAS Y FORMULARIOS) --- */
+/* --- TABLAS, TARJETAS Y FORMULARIOS SECUNDARIOS --- */
 table {
     width: 100%;
     border-collapse: collapse;
@@ -269,11 +275,12 @@ th, td {
     padding: 13px 16px;
     text-align: left;
     border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-main);
 }
 
 th {
-    background-color: #111921;
-    color: var(--accent);
+    background-color: #f8fafc;
+    color: var(--accent-secondary);
     font-size: 0.85rem;
     text-transform: uppercase;
 }
