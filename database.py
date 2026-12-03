@@ -18,6 +18,7 @@ engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 # --- MODELOS DE TABLAS SQLMODEL ---
 class SagaDB(SQLModel, table=True):
     __tablename__ = "sagas"
+    __table_args__ = {"extend_existing": True}
     id: Optional[int] = Field(default=None, primary_key=True)
     nombre: str = Field(max_length=100)
     orden_cronologico: int
@@ -25,6 +26,7 @@ class SagaDB(SQLModel, table=True):
 
 class TransformacionDB(SQLModel, table=True):
     __tablename__ = "transformaciones"
+    __table_args__ = {"extend_existing": True}
     id: Optional[int] = Field(default=None, primary_key=True)
     nombre: str = Field(max_length=100)
     multiplicador_ki: float
@@ -32,6 +34,7 @@ class TransformacionDB(SQLModel, table=True):
 
 class PersonajeDB(SQLModel, table=True):
     __tablename__ = "personajes"
+    __table_args__ = {"extend_existing": True}
     id: Optional[int] = Field(default=None, primary_key=True)
     nombre: str = Field(max_length=100)
     raza: str = Field(max_length=50)
@@ -41,6 +44,7 @@ class PersonajeDB(SQLModel, table=True):
 
 class CombateDB(SQLModel, table=True):
     __tablename__ = "combates"
+    __table_args__ = {"extend_existing": True}
     id: Optional[int] = Field(default=None, primary_key=True)
     personaje_atacante_id: int
     multiplicador_atacante: float
@@ -137,4 +141,3 @@ def escribir_combates(combates: List[Dict]):
         for c in combates:
             session.merge(CombateDB(**c))
         session.commit()
-        
