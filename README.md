@@ -68,9 +68,6 @@ erDiagram
 
 ```
 
-Project structure
-
-
 fastapi-dbz/
 ├── routers/
 │   ├── sagas.py             # CRUD de sagas
@@ -91,14 +88,12 @@ fastapi-dbz/
 ├── requirements.txt         # Dependencias del proyecto
 └── .gitignore               # Exclusión de .env, .venv y caché
 
-main endpoints
 
 Método,Ruta,Descripción
 GET,/,Página de inicio del sistema
 GET,/personajes-web,Catálogo visual de guerreros desde MySQL
 GET,/sagas-web,Listado cronológico de sagas
 
-API REST (JSON)
 
 Recurso,Rutas CRUD,Descripción
 Sagas,"GET, POST, PUT, DELETE /sagas",Gestión de arcos cronológicos (con borrado lógico)
@@ -106,12 +101,9 @@ Transformaciones,"GET, POST, PUT, DELETE /transformaciones",Gestión de multipli
 Personajes,"GET, POST, PUT, DELETE /personajes",Gestión de guerreros vinculados a una saga
 Combates,"GET, POST, DELETE /combates", "Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador
 
+git clone [https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git](https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git)
 
-Instalacion y ejecucion local
-
-clonar el repositorio: git clone [https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git](https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git)
-
-crear y activar el entorno virtual: (Git Bash): python -m venv .venv
+(Git Bash): python -m venv .venv
 # En Windows: source .venv/Scripts/activate
 
 instalar dependencias: pip install -r requirements.txt
