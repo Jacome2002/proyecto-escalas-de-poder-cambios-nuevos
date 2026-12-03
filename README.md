@@ -64,11 +64,14 @@ erDiagram
         boolean rastreador_explota
         string mensaje_combate
         boolean activo
-    }
+    }'''
+
+---
 
 
-Project structure
+## Project structure
 
+'''text
 fastapi-dbz/
 ├── routers/
 │   ├── sagas.py             # CRUD de sagas
