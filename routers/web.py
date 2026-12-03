@@ -1,6 +1,7 @@
 import os
 import uuid
 from collections import Counter
+from typing import Optional
 from fastapi import APIRouter, Request, UploadFile, File, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -9,6 +10,9 @@ from sqlmodel import Session
 from database import (
     engine,
     PersonajeDB,
+    SagaDB,
+    TransformacionDB,
+    CombateDB,
     leer_personajes,
     leer_sagas,
     leer_transformaciones,
@@ -19,86 +23,177 @@ router = APIRouter(include_in_schema=True)
 templates = Jinja2Templates(directory="templates")
 
 
+def asegurar_columna_imagen():
+    with Session(engine) as session:
+        try:
+            session.execute(text("ALTER TABLE personajes ADD COLUMN imagen_url VARCHAR(255) NULL"))
+            session.commit()
+        except Exception:
+            session.rollback()
+
+
+def guardar_archivo_imagen(contenido: bytes, nombre_original: str, content_type: str) -> str:
+    nombre_lower = nombre_original.lower()
+    if not nombre_lower.endswith((".jpg", ".jpeg", ".png")) or content_type not in ["image/jpeg", "image/png"]:
+        raise HTTPException(status_code=400, detail="Solo se permiten archivos .jpg o .png")
+    if len(contenido) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="El archivo supera el máximo de 2 MB")
+
+    os.makedirs("static/uploads", exist_ok=True)
+    extension = nombre_lower.split(".")[-1]
+    nombre_guardado = f"{uuid.uuid4().hex}.{extension}"
+    ruta_fisica = os.path.join("static", "uploads", nombre_guardado)
+
+    with open(ruta_fisica, "wb") as f:
+        f.write(contenido)
+
+    return f"/static/uploads/{nombre_guardado}"
+
+
 @router.get("/")
-def home(request: Request):
+def panel_principal(request: Request, tab: str = "inicio", q: str = "", msg: str = ""):
+    asegurar_columna_imagen()
+
     personajes = [p for p in leer_personajes() if p.get("activo", True)]
     sagas = [s for s in leer_sagas() if s.get("activo", True)]
     transformaciones = [t for t in leer_transformaciones() if t.get("activo", True)]
     combates = [c for c in leer_combates() if c.get("activo", True)]
 
-    total_p = len(personajes)
-    conteo_razas = Counter(p.get("raza", "Desconocida") for p in personajes)
-    max_val = max(conteo_razas.values(), default=1)
+    # Leer rutas de imágenes directo desde MySQL
+    with Session(engine) as session:
+        filas = session.execute(text("SELECT id, imagen_url FROM personajes")).all()
+        mapa_imagenes = {fila[0]: fila[1] for fila in filas}
 
-    razas_stats = [
-        {
-            "raza": raza,
-            "cantidad": cant,
-            "porcentaje": int((cant / max_val) * 100),
-        }
-        for raza, cant in conteo_razas.most_common()
-    ]
+    for p in personajes:
+        p["imagen_url"] = mapa_imagenes.get(p["id"])
+
+    if q.strip():
+        termino = q.strip().lower()
+        personajes_filtrados = [
+            p for p in personajes
+            if termino in p["nombre"].lower() or termino in p["raza"].lower()
+        ]
+        tab = "personajes"
+    else:
+        personajes_filtrados = personajes
+
+    # --- DATOS PARA LOS 4 GRÁFICOS DEL DASHBOARD ---
+    ki_lista = [p["ki_base"] for p in personajes]
+    ki_maximo = max(ki_lista, default=0)
+    ki_promedio = int(sum(ki_lista) / len(ki_lista)) if ki_lista else 0
+    mult_maximo = max([t["multiplicador_ki"] for t in transformaciones], default=1.0)
+    rastreadores_explotados = sum(1 for c in combates if c.get("rastreador_explota"))
+
+    conteo_ganadores = Counter(c.get("ganador_nombre", "N/A") for c in combates)
+    ganadores_labels = list(conteo_ganadores.keys()) if conteo_ganadores else ["Sin combates"]
+    ganadores_vals = list(conteo_ganadores.values()) if conteo_ganadores else [0]
+
+    dashboard_data = {
+        "ki_maximo": ki_maximo,
+        "ki_promedio": ki_promedio,
+        "mult_maximo": mult_maximo,
+        "rastreadores_explotados": rastreadores_explotados,
+        "personajes_labels": [p["nombre"] for p in personajes] or ["Sin guerreros"],
+        "personajes_ki": ki_lista or [0],
+        "sagas_labels": [s["nombre"] for s in sagas] or ["Sin sagas"],
+        "sagas_conteo": [sum(1 for p in personajes if p["saga_id"] == s["id"]) for s in sagas] or [0],
+        "trans_labels": [t["nombre"] for t in transformaciones] or ["Sin transformaciones"],
+        "trans_mult": [t["multiplicador_ki"] for t in transformaciones] or [0],
+        "combates_ganadores_labels": ganadores_labels,
+        "combates_ganadores_vals": ganadores_vals,
+    }
+
+    mensajes_map = {
+        "p_ok": "Guerrero creado y guardado en MySQL.",
+        "p_del": "Guerrero eliminado correctamente.",
+        "img_ok": "Imagen guardada en el proyecto y registrada en MySQL.",
+        "s_ok": "Saga creada y guardada en MySQL.",
+        "s_del": "Saga eliminada correctamente.",
+        "t_ok": "Transformación creada y guardada en MySQL.",
+        "t_del": "Transformación eliminada correctamente.",
+        "c_ok": "Combate simulado y registrado en MySQL.",
+        "c_del": "Combate eliminado correctamente.",
+    }
 
     return templates.TemplateResponse(
         request=request,
         name="index.html",
         context={
-            "title": "DBZ Scales - Inicio",
-            "total_personajes": total_p,
-            "total_sagas": len(sagas),
-            "total_transformaciones": len(transformaciones),
-            "total_combates": len(combates),
-            "razas_stats": razas_stats,
-        },
-    )
-
-
-@router.get("/personajes-web")
-def personajes_page(request: Request, q: str = ""):
-    personajes = [p for p in leer_personajes() if p.get("activo", True)]
-    if q.strip():
-        termino = q.strip().lower()
-        personajes = [
-            p for p in personajes
-            if termino in p["nombre"].lower() or termino in p["raza"].lower()
-        ]
-    return templates.TemplateResponse(
-        request=request,
-        name="personajes.html",
-        context={
-            "personajes": personajes,
-            "title": "Guerreros Registrados",
+            "active_tab": tab,
             "q": q,
+            "mensaje": mensajes_map.get(msg),
+            "personajes": personajes,
+            "personajes_filtrados": personajes_filtrados,
+            "sagas": sagas,
+            "transformaciones": transformaciones,
+            "combates": combates,
+            "dashboard_data": dashboard_data,
         },
     )
+
+
+# --- RUTAS ANTERIORES REDIRIGIDAS AL PANEL ÚNICO ---
+@router.get("/personajes-web")
+def redir_personajes(q: str = ""):
+    return RedirectResponse(url=f"/?tab=personajes&q={q}", status_code=302)
 
 
 @router.get("/sagas-web")
-def sagas_page(request: Request):
-    sagas = [s for s in leer_sagas() if s.get("activo", True)]
-    return templates.TemplateResponse(
-        request=request,
-        name="sagas.html",
-        context={
-            "sagas": sagas,
-            "title": "Sagas de Dragon Ball",
-        },
-    )
+def redir_sagas():
+    return RedirectResponse(url="/?tab=sagas", status_code=302)
 
 
 @router.get("/subir-imagen-web")
-def vista_subir_imagen(request: Request, ok: int = 0):
-    personajes = [p for p in leer_personajes() if p.get("activo", True)]
-    mensaje = "Imagen guardada en el proyecto y registrada en la base de datos." if ok == 1 else None
-    return templates.TemplateResponse(
-        request=request,
-        name="subir_imagen.html",
-        context={
-            "personajes": personajes,
-            "mensaje": mensaje,
-            "title": "Subir Imagen - DBZ Scales",
-        },
-    )
+def redir_subir_imagen():
+    return RedirectResponse(url="/?tab=personajes", status_code=302)
+
+
+# --- ACCIONES PERSONAJES E IMÁGENES ---
+@router.post("/web/personajes/crear")
+async def crear_personaje_web(
+    nombre: str = Form(...),
+    raza: str = Form(...),
+    ki_base: int = Form(...),
+    saga_id: int = Form(...),
+    archivo: Optional[UploadFile] = File(None),
+):
+    asegurar_columna_imagen()
+    ruta_imagen = None
+    if archivo and archivo.filename:
+        contenido = await archivo.read()
+        ruta_imagen = guardar_archivo_imagen(contenido, archivo.filename, archivo.content_type)
+
+    with Session(engine) as session:
+        nuevo = PersonajeDB(
+            nombre=nombre.strip(),
+            raza=raza.strip(),
+            ki_base=ki_base,
+            saga_id=saga_id,
+            activo=True,
+        )
+        session.add(nuevo)
+        session.commit()
+        session.refresh(nuevo)
+
+        if ruta_imagen:
+            session.execute(
+                text("UPDATE personajes SET imagen_url = :url WHERE id = :id"),
+                {"url": ruta_imagen, "id": nuevo.id},
+            )
+            session.commit()
+
+    return RedirectResponse(url="/?tab=personajes&msg=p_ok", status_code=303)
+
+
+@router.post("/web/personajes/eliminar/{personaje_id}")
+def eliminar_personaje_web(personaje_id: int):
+    with Session(engine) as session:
+        personaje = session.get(PersonajeDB, personaje_id)
+        if personaje:
+            personaje.activo = False
+            session.add(personaje)
+            session.commit()
+    return RedirectResponse(url="/?tab=personajes&msg=p_del", status_code=303)
 
 
 @router.post("/subir-imagen-web")
@@ -106,34 +201,112 @@ async def procesar_subida_imagen(
     personaje_id: int = Form(...),
     archivo: UploadFile = File(...),
 ):
-    nombre_original = archivo.filename.lower()
-    if not nombre_original.endswith((".jpg", ".jpeg", ".png")) or archivo.content_type not in ["image/jpeg", "image/png"]:
-        raise HTTPException(status_code=400, detail="Solo se permiten archivos .jpg o .png")
-
+    asegurar_columna_imagen()
     contenido = await archivo.read()
-    if len(contenido) > 2 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="El archivo supera el máximo de 2 MB")
-
-    os.makedirs("static/uploads", exist_ok=True)
-    extension = nombre_original.split(".")[-1]
-    nombre_guardado = f"{uuid.uuid4().hex}.{extension}"
-    ruta_fisica = os.path.join("static", "uploads", nombre_guardado)
-
-    with open(ruta_fisica, "wb") as f:
-        f.write(contenido)
+    ruta_web = guardar_archivo_imagen(contenido, archivo.filename, archivo.content_type)
 
     with Session(engine) as session:
-        try:
-            session.exec(text("ALTER TABLE personajes ADD COLUMN imagen_url VARCHAR(255) NULL"))
-            session.commit()
-        except Exception:
-            session.rollback()
-
         personaje = session.get(PersonajeDB, personaje_id)
         if not personaje:
             raise HTTPException(status_code=404, detail="Guerrero no encontrado")
-        personaje.imagen_url = f"/static/uploads/{nombre_guardado}"
-        session.add(personaje)
+        session.execute(
+            text("UPDATE personajes SET imagen_url = :url WHERE id = :id"),
+            {"url": ruta_web, "id": personaje_id},
+        )
         session.commit()
 
-    return RedirectResponse(url="/subir-imagen-web?ok=1", status_code=303)
+    return RedirectResponse(url="/?tab=personajes&msg=img_ok", status_code=303)
+
+
+# --- ACCIONES SAGAS ---
+@router.post("/web/sagas/crear")
+def crear_saga_web(nombre: str = Form(...), orden_cronologico: int = Form(...)):
+    with Session(engine) as session:
+        session.add(SagaDB(nombre=nombre.strip(), orden_cronologico=orden_cronologico, activo=True))
+        session.commit()
+    return RedirectResponse(url="/?tab=sagas&msg=s_ok", status_code=303)
+
+
+@router.post("/web/sagas/eliminar/{saga_id}")
+def eliminar_saga_web(saga_id: int):
+    with Session(engine) as session:
+        saga = session.get(SagaDB, saga_id)
+        if saga:
+            saga.activo = False
+            session.add(saga)
+            session.commit()
+    return RedirectResponse(url="/?tab=sagas&msg=s_del", status_code=303)
+
+
+# --- ACCIONES TRANSFORMACIONES ---
+@router.post("/web/transformaciones/crear")
+def crear_transformacion_web(nombre: str = Form(...), multiplicador_ki: float = Form(...)):
+    with Session(engine) as session:
+        session.add(TransformacionDB(nombre=nombre.strip(), multiplicador_ki=multiplicador_ki, activo=True))
+        session.commit()
+    return RedirectResponse(url="/?tab=transformaciones&msg=t_ok", status_code=303)
+
+
+@router.post("/web/transformaciones/eliminar/{trans_id}")
+def eliminar_transformacion_web(trans_id: int):
+    with Session(engine) as session:
+        trans = session.get(TransformacionDB, trans_id)
+        if trans:
+            trans.activo = False
+            session.add(trans)
+            session.commit()
+    return RedirectResponse(url="/?tab=transformaciones&msg=t_del", status_code=303)
+
+
+# --- ACCIONES COMBATES ---
+@router.post("/web/combates/crear")
+def crear_combate_web(
+    personaje_atacante_id: int = Form(...),
+    multiplicador_atacante: float = Form(...),
+    personaje_defensor_id: int = Form(...),
+    multiplicador_defensor: float = Form(...),
+):
+    with Session(engine) as session:
+        atacante = session.get(PersonajeDB, personaje_atacante_id)
+        defensor = session.get(PersonajeDB, personaje_defensor_id)
+        if not atacante or not defensor:
+            raise HTTPException(status_code=404, detail="Guerrero no encontrado")
+
+        ki_atk = int(atacante.ki_base * multiplicador_atacante)
+        ki_def = int(defensor.ki_base * multiplicador_defensor)
+        diferencia = abs(ki_atk - ki_def)
+        ganador = atacante.nombre if ki_atk >= ki_def else defensor.nombre
+        explota = max(ki_atk, ki_def) > 22000
+        mensaje = f"¡{ganador} gana el combate con una ventaja de {diferencia:,} unidades de Ki!"
+        if explota:
+            mensaje += " 💥 ¡PÍIII... BUM! El rastreador ha explotado por sobrecarga de Ki."
+
+        session.add(
+            CombateDB(
+                personaje_atacante_id=personaje_atacante_id,
+                multiplicador_atacante=multiplicador_atacante,
+                personaje_defensor_id=personaje_defensor_id,
+                multiplicador_defensor=multiplicador_defensor,
+                ganador_nombre=ganador,
+                ki_efectivo_atacante=ki_atk,
+                ki_efectivo_defensor=ki_def,
+                diferencia_ki=diferencia,
+                rastreador_explota=explota,
+                mensaje_combate=mensaje,
+                activo=True,
+            )
+        )
+        session.commit()
+
+    return RedirectResponse(url="/?tab=combates&msg=c_ok", status_code=303)
+
+
+@router.post("/web/combates/eliminar/{combate_id}")
+def eliminar_combate_web(combate_id: int):
+    with Session(engine) as session:
+        combate = session.get(CombateDB, combate_id)
+        if combate:
+            combate.activo = False
+            session.add(combate)
+            session.commit()
+    return RedirectResponse(url="/?tab=combates&msg=c_del", status_code=303)
