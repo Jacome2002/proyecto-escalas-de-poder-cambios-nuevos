@@ -6,6 +6,9 @@
 
 <div class="grid">
   {% for p in personajes %}
+  {% if p.imagen_url %}
+<img src="{{ p.imagen_url }}" alt="{{ p.nombre }}" style="width: 90px; height: 90px; object-fit: cover; border-radius: 8px;">
+{% endif %}
   <article class="card">
     <span class="badge">{{ p.raza }}</span>
     <h2>{{ p.nombre }}</h2>
