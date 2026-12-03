@@ -64,7 +64,9 @@ erDiagram
         boolean rastreador_explota
         string mensaje_combate
         boolean activo
-    }```
+    }
+
+```
 
 Project structure
 
