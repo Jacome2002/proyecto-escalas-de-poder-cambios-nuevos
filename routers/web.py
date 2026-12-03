@@ -19,7 +19,7 @@ from database import (
     leer_combates,
 )
 
-router = APIRouter(include_in_schema=True)
+router = APIRouter(include_in_schema=False)
 templates = Jinja2Templates(directory="templates")
 
 
@@ -54,31 +54,36 @@ def guardar_archivo_imagen(contenido: bytes, nombre_original: str, content_type:
 def panel_principal(request: Request, tab: str = "inicio", q: str = "", msg: str = ""):
     asegurar_columna_imagen()
 
-    personajes = [p for p in leer_personajes() if p.get("activo", True)]
-    sagas = [s for s in leer_sagas() if s.get("activo", True)]
+    todos_personajes = leer_personajes()
+    personajes_activos = [p for p in todos_personajes if p.get("activo", True)]
+    todas_sagas = leer_sagas()
+    sagas = [s for s in todas_sagas if s.get("activo", True)]
     transformaciones = [t for t in leer_transformaciones() if t.get("activo", True)]
     combates = [c for c in leer_combates() if c.get("activo", True)]
 
-    # Leer rutas de imágenes directo desde MySQL
-    with Session(engine) as session:
-        filas = session.execute(text("SELECT id, imagen_url FROM personajes")).all()
-        mapa_imagenes = {fila[0]: fila[1] for fila in filas}
+    mapa_imagenes = {}
+    try:
+        with Session(engine) as session:
+            filas = session.execute(text("SELECT id, imagen_url FROM personajes")).all()
+            mapa_imagenes = {fila[0]: fila[1] for fila in filas}
+    except Exception:
+        mapa_imagenes = {}
 
-    for p in personajes:
+    for p in todos_personajes:
         p["imagen_url"] = mapa_imagenes.get(p["id"])
 
     if q.strip():
         termino = q.strip().lower()
         personajes_filtrados = [
-            p for p in personajes
+            p for p in todos_personajes
             if termino in p["nombre"].lower() or termino in p["raza"].lower()
         ]
         tab = "personajes"
     else:
-        personajes_filtrados = personajes
+        personajes_filtrados = todos_personajes
 
     # --- DATOS PARA LOS 4 GRÁFICOS DEL DASHBOARD ---
-    ki_lista = [p["ki_base"] for p in personajes]
+    ki_lista = [p["ki_base"] for p in todos_personajes]
     ki_maximo = max(ki_lista, default=0)
     ki_promedio = int(sum(ki_lista) / len(ki_lista)) if ki_lista else 0
     mult_maximo = max([t["multiplicador_ki"] for t in transformaciones], default=1.0)
@@ -93,19 +98,15 @@ def panel_principal(request: Request, tab: str = "inicio", q: str = "", msg: str
         "ki_promedio": ki_promedio,
         "mult_maximo": mult_maximo,
         "rastreadores_explotados": rastreadores_explotados,
-        "personajes_labels": [p["nombre"] for p in personajes] or ["Sin guerreros"],
-        "personajes_ki": ki_lista or [0],
         "sagas_labels": [s["nombre"] for s in sagas] or ["Sin sagas"],
-        "sagas_conteo": [sum(1 for p in personajes if p["saga_id"] == s["id"]) for s in sagas] or [0],
-        "trans_labels": [t["nombre"] for t in transformaciones] or ["Sin transformaciones"],
-        "trans_mult": [t["multiplicador_ki"] for t in transformaciones] or [0],
+        "sagas_conteo": [sum(1 for p in todos_personajes if p["saga_id"] == s["id"]) for s in sagas] or [0],
         "combates_ganadores_labels": ganadores_labels,
         "combates_ganadores_vals": ganadores_vals,
     }
 
     mensajes_map = {
         "p_ok": "Guerrero creado y guardado en MySQL.",
-        "p_del": "Guerrero eliminado correctamente.",
+        "p_del": "Estado del guerrero actualizado en MySQL.",
         "img_ok": "Imagen guardada en el proyecto y registrada en MySQL.",
         "s_ok": "Saga creada y guardada en MySQL.",
         "s_del": "Saga eliminada correctamente.",
@@ -122,9 +123,11 @@ def panel_principal(request: Request, tab: str = "inicio", q: str = "", msg: str
             "active_tab": tab,
             "q": q,
             "mensaje": mensajes_map.get(msg),
-            "personajes": personajes,
+            "personajes": personajes_activos,
+            "todos_personajes": todos_personajes,
             "personajes_filtrados": personajes_filtrados,
             "sagas": sagas,
+            "todas_sagas": todas_sagas,
             "transformaciones": transformaciones,
             "combates": combates,
             "dashboard_data": dashboard_data,
@@ -155,6 +158,7 @@ async def crear_personaje_web(
     raza: str = Form(...),
     ki_base: int = Form(...),
     saga_id: int = Form(...),
+    activo: bool = Form(True),
     archivo: Optional[UploadFile] = File(None),
 ):
     asegurar_columna_imagen()
@@ -169,7 +173,7 @@ async def crear_personaje_web(
             raza=raza.strip(),
             ki_base=ki_base,
             saga_id=saga_id,
-            activo=True,
+            activo=activo,
         )
         session.add(nuevo)
         session.commit()
@@ -183,6 +187,17 @@ async def crear_personaje_web(
             session.commit()
 
     return RedirectResponse(url="/?tab=personajes&msg=p_ok", status_code=303)
+
+
+@router.post("/web/personajes/estado/{personaje_id}")
+def alternar_estado_personaje_web(personaje_id: int):
+    with Session(engine) as session:
+        personaje = session.get(PersonajeDB, personaje_id)
+        if personaje:
+            personaje.activo = not personaje.activo
+            session.add(personaje)
+            session.commit()
+    return RedirectResponse(url="/?tab=personajes&msg=p_del", status_code=303)
 
 
 @router.post("/web/personajes/eliminar/{personaje_id}")
