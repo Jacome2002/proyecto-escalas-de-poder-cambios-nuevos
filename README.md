@@ -3,13 +3,15 @@
 Aplicación web y API REST desarrollada exclusivamente con **FastAPI** para gestionar guerreros, sagas, transformaciones y simulaciones de combate del universo Dragon Ball Z, con persistencia en **MySQL** y despliegue en la nube con **Railway**.
 
 ## 🌐 Enlaces en Producción
-* **Aplicación Web:** [https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app](https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app)
-* **Documentación Interactiva (Swagger UI):** [https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app/docs](https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app/docs)
+
+* **Aplicación Web:** https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app
+* **Documentación Interactiva (Swagger UI):** https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app/docs
 
 ---
 
 ## 🛠️ Stack Tecnológico
-* **Backend & Framework Principal:** FastAPI (Python 3.13)
+
+* **Backend y Framework Principal:** FastAPI (Python 3.13)
 * **ORM y Validación:** SQLModel + Pydantic
 * **Base de Datos:** MySQL (alojada en Railway, conector `PyMySQL`)
 * **Frontend:** Plantillas HTML renderizadas en servidor con Jinja2 y CSS personalizado (`static/style.css`)
@@ -20,6 +22,7 @@ Aplicación web y API REST desarrollada exclusivamente con **FastAPI** para gest
 ## 🏗️ Arquitectura del Sistema
 
 El proyecto sigue una arquitectura modular separada por responsabilidades:
+
 * **Capa de Rutas (`routers/`):** Endpoints REST independientes por dominio (`sagas`, `transformaciones`, `personajes`, `combates`) y vistas HTML (`web`).
 * **Capa de Presentación (`templates/` y `static/`):** Vistas dinámicas con herencia de plantillas (`base.html`) y estilos CSS propios sin frameworks externos.
 * **Capa de Datos (`database.py`):** Modelos relacionales con SQLModel, conexión segura mediante variables de entorno (`DATABASE_URL`) y reconexión automática (`pool_pre_ping=True`).
@@ -65,9 +68,13 @@ erDiagram
         string mensaje_combate
         boolean activo
     }
-
 ```
 
+---
+
+## 📂 Estructura del Proyecto
+
+```text
 fastapi-dbz/
 ├── routers/
 │   ├── sagas.py             # CRUD de sagas
@@ -87,32 +94,71 @@ fastapi-dbz/
 ├── Procfile                 # Comando de arranque para Railway
 ├── requirements.txt         # Dependencias del proyecto
 └── .gitignore               # Exclusión de .env, .venv y caché
+```
 
-Método,Ruta,Descripción
-GET,/,Página de inicio del sistema
-GET,/personajes-web,Catálogo visual de guerreros desde MySQL
-GET,/sagas-web,Listado cronológico de sagas
+---
 
-Recurso,Rutas CRUD,Descripción
-Sagas,"GET, POST, PUT, DELETE /sagas",Gestión de arcos cronológicos (con borrado lógico)
-Transformaciones,"GET, POST, PUT, DELETE /transformaciones",Gestión de multiplicadores de Ki
-Personajes,"GET, POST, PUT, DELETE /personajes",Gestión de guerreros vinculados a una saga
-Combates,"GET, POST, DELETE /combates","Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador"
+## 🔗 Endpoints Principales
 
+### Vistas Web (HTML)
+
+| Método | Ruta | Descripción |
+| :--- | :--- | :--- |
+| `GET` | `/` | Página de inicio del sistema |
+| `GET` | `/personajes-web` | Catálogo visual de guerreros desde MySQL |
+| `GET` | `/sagas-web` | Listado cronológico de sagas |
+
+### API REST (JSON)
+
+| Recurso | Rutas CRUD | Descripción |
+| :--- | :--- | :--- |
+| **Sagas** | `GET`, `POST`, `PUT`, `DELETE` `/sagas` | Gestión de arcos cronológicos (con borrado lógico) |
+| **Transformaciones** | `GET`, `POST`, `PUT`, `DELETE` `/transformaciones` | Gestión de multiplicadores de Ki |
+| **Personajes** | `GET`, `POST`, `PUT`, `DELETE` `/personajes` | Gestión de guerreros vinculados a una saga |
+| **Combates** | `GET`, `POST`, `DELETE` `/combates` | Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador |
+
+---
+
+## ⚙️ Instalación y Ejecución Local
+
+1. **Clonar el repositorio:**
+
+```bash
 git clone [https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git](https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git)
 cd proyecto-escalas-de-poder-cambios-nuevos
+```
 
+2. **Crear y activar el entorno virtual:**
+
+```bash
 python -m venv .venv
-# En Windows (Git Bash):
 source .venv/Scripts/activate
+```
 
+3. **Instalar dependencias:**
+
+```bash
 pip install -r requirements.txt
+```
 
+4. **Configurar variables de entorno:**
+
+Crea un archivo `.env` en la raíz del proyecto con tu cadena de conexión a MySQL:
+
+```env
 DATABASE_URL="mysql://usuario:contraseña@host:puerto/base_de_datos"
+```
 
+5. **Iniciar el servidor:**
+
+```bash
 uvicorn main:app --reload
+```
 
-Juan David Jácome — Ingeniería de Sistemas y Computación, Universidad Católica de Colombia.
+Accede en tu navegador a `http://127.0.0.1:8000` o a `http://127.0.0.1:8000/docs`.
 
+---
 
+## 👤 Autor
 
+**Juan David Jácome** — Ingeniería de Sistemas y Computación, Universidad Católica de Colombia.
