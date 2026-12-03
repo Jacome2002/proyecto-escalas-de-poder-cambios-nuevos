@@ -1,51 +1,146 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DBZ Scales - Panel Completo</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        :root {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --border-subtle: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --accent: #ea580c;
+            --accent-hover: #c2410c;
+            --accent-secondary: #2563eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); min-height: 100vh; }
 
-{% block content %}
-<section class="hero-card">
-    <div>
-        <div class="hero-kicker">PROYECTO ACADÉMICO · FASTAPI + MYSQL</div>
-        <h1 class="hero-title">Tu próximo combate empieza aquí.</h1>
-        <p class="hero-subtitle">Gestiona guerreros, sagas, transformaciones y simulaciones de Ki en tiempo real conectados a MySQL.</p>
-    </div>
-    <a href="/personajes-web" class="btn-mint" style="padding: 12px 22px; font-size: 0.95rem;">Explorar guerreros</a>
-</section>
+        .navbar {
+            background: #ffffff; border-bottom: 1px solid var(--border-subtle);
+            padding: 14px 28px; display: flex; justify-content: space-between;
+            align-items: center; flex-wrap: wrap; gap: 14px;
+        }
+        .nav-left { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .brand { font-size: 1.2rem; font-weight: 800; text-decoration: none; color: var(--text-main); }
+        .brand span { color: var(--accent); }
+        .tab-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .tab-btn {
+            background: transparent; color: var(--text-muted); border: 1px solid transparent;
+            padding: 7px 13px; border-radius: 8px; font-weight: 600; font-size: 0.88rem; cursor: pointer;
+        }
+        .tab-btn:hover { color: var(--accent); background: #fff7ed; }
+        .tab-btn.active { background: #fff7ed; color: var(--accent); border-color: #fed7aa; }
+        .api-link {
+            color: var(--accent-secondary); text-decoration: none; font-weight: 700;
+            font-size: 0.88rem; padding: 7px 12px; border-radius: 8px; background: #eff6ff;
+        }
+        .nav-search { display: flex; gap: 8px; }
+        .nav-search input {
+            background: var(--bg-input); border: 1px solid var(--border-subtle);
+            padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; width: 200px;
+        }
+        .btn-primary {
+            background: var(--accent); color: #fff; border: none; padding: 9px 16px;
+            border-radius: 8px; font-weight: 700; font-size: 0.88rem; cursor: pointer; text-decoration: none;
+        }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-danger {
+            background: #dc2626; color: #fff; border: none; padding: 6px 12px;
+            border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer;
+        }
 
-<section class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-number">{{ total_personajes }}</div>
-        <div class="stat-label">Guerreros activos</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-number">{{ total_sagas }}</div>
-        <div class="stat-label">Sagas registradas</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-number">{{ total_transformaciones }}</div>
-        <div class="stat-label">Transformaciones</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-number">{{ total_combates }}</div>
-        <div class="stat-label">Combates simulados</div>
-    </div>
-</section>
+        .main-container { max-width: 1120px; margin: 24px auto; padding: 0 20px; }
+        .alert-ok {
+            background: #dcfce7; border: 1px solid #86efac; color: #166534;
+            padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-weight: 600;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
 
-<section class="chart-card">
-    <div class="chart-header">
-        <div>
-            <h2 class="chart-title">Guerreros por raza</h2>
-            <p class="chart-subtitle">Distribución en tiempo real desde MySQL</p>
+        .hero-card {
+            background: linear-gradient(135deg, #fff7ed 0%, #eff6ff 100%);
+            border: 1px solid #fed7aa; border-radius: 16px; padding: 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 18px; margin-bottom: 20px;
+        }
+        .hero-kicker { font-size: 0.75rem; font-weight: 800; color: var(--accent-secondary); letter-spacing: 1px; margin-bottom: 6px; }
+        .hero-title { font-size: 1.85rem; font-weight: 800; margin-bottom: 6px; }
+        .hero-subtitle { color: var(--text-muted); font-size: 0.94rem; }
+
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px; margin-bottom: 20px;
+        }
+        .stat-card, .card {
+            background: var(--bg-card); border: 1px solid var(--border-subtle);
+            border-radius: 14px; padding: 22px; margin-bottom: 20px;
+        }
+        .stat-number { font-size: 1.85rem; font-weight: 800; color: var(--accent); }
+        .stat-label { font-size: 0.88rem; font-weight: 600; color: var(--text-muted); }
+
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+        }
+        .card-title { font-size: 1.15rem; font-weight: 700; }
+        .card-sub { font-size: 0.84rem; color: var(--text-muted); }
+        .badge {
+            background: #dbeafe; color: var(--accent-secondary); border: 1px solid #93c5fd;
+            padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+        }
+
+        .bar-row { display: grid; grid-template-columns: 140px 1fr 40px; align-items: center; gap: 14px; margin-bottom: 12px; }
+        .bar-track { background: #e2e8f0; height: 10px; border-radius: 999px; overflow: hidden; }
+        .bar-fill { background: linear-gradient(90deg, var(--accent-secondary), var(--accent)); height: 100%; }
+
+        .form-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px; align-items: end;
+        }
+        .field label { display: block; font-size: 0.83rem; font-weight: 600; margin-bottom: 4px; color: var(--text-muted); }
+        .field input, .field select {
+            width: 100%; padding: 9px 11px; border: 1px solid var(--border-subtle);
+            border-radius: 8px; background: var(--bg-input); color: var(--text-main);
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-subtle); font-size: 0.92rem; }
+        th { background: #f8fafc; color: var(--accent-secondary); font-size: 0.8rem; text-transform: uppercase; }
+        .avatar { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-subtle); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-left">
+            <a href="/" class="brand"><span>DBZ</span>SCALES</a>
+            <div class="tab-nav">
+                <button type="button" class="tab-btn {% if active_tab == 'inicio' %}active{% endif %}" onclick="mostrarTab('inicio', this)">Inicio</button>
+                <button type="button" class="tab-btn {% if active_tab == 'personajes' %}active{% endif %}" onclick="mostrarTab('personajes', this)">Guerreros y Fotos</button>
+                <button type="button" class="tab-btn {% if active_tab == 'sagas' %}active{% endif %}" onclick="mostrarTab('sagas', this)">Sagas</button>
+                <button type="button" class="tab-btn {% if active_tab == 'transformaciones' %}active{% endif %}" onclick="mostrarTab('transformaciones', this)">Transformaciones</button>
+                <button type="button" class="tab-btn {% if active_tab == 'combates' %}active{% endif %}" onclick="mostrarTab('combates', this)">Combates</button>
+                <a href="/docs" target="_blank" class="api-link">Swagger API</a>
+            </div>
         </div>
-        <span class="pill-badge">{{ total_personajes }} guerreros activos</span>
-    </div>
+        <form class="nav-search" action="/" method="get">
+            <input type="hidden" name="tab" value="personajes">
+            <input type="text" name="q" placeholder="Buscar guerrero o raza..." value="{{ q or '' }}">
+            <button type="submit" class="btn-primary">Buscar</button>
+        </form>
+    </nav>
 
-    {% for item in razas_stats %}
-    <div class="bar-row">
-        <span class="bar-label">{{ item.raza }}</span>
-        <div class="bar-track">
-            <progress class="bar-fill" value="{{ item.porcentaje }}" max="100"></progress>
-        </div>
-        <span class="bar-value">{{ item.cantidad }}</span>
-    </div>
-    {% endfor %}
-</section>
-{% endblock %}
+    <main class="main-container">
+        {% if mensaje %}
+        <div class="alert-ok">{{ mensaje }}</div>
+        {% endif %}
+
+        <!-- PESTAÑA 1: INICIO / DASHBOARD -->
+        <section id="tab-inicio" class="tab-panel {% if active_tab == 'inicio' %}active{% endif %}">
+            <div class="hero-card">
+                <div>
+                    <div class="hero-kicker">FAST
