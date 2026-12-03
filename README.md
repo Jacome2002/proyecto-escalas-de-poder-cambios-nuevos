@@ -88,33 +88,31 @@ fastapi-dbz/
 ├── requirements.txt         # Dependencias del proyecto
 └── .gitignore               # Exclusión de .env, .venv y caché
 
-
 Método,Ruta,Descripción
 GET,/,Página de inicio del sistema
 GET,/personajes-web,Catálogo visual de guerreros desde MySQL
 GET,/sagas-web,Listado cronológico de sagas
 
-
 Recurso,Rutas CRUD,Descripción
 Sagas,"GET, POST, PUT, DELETE /sagas",Gestión de arcos cronológicos (con borrado lógico)
 Transformaciones,"GET, POST, PUT, DELETE /transformaciones",Gestión de multiplicadores de Ki
 Personajes,"GET, POST, PUT, DELETE /personajes",Gestión de guerreros vinculados a una saga
-Combates,"GET, POST, DELETE /combates", "Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador
+Combates,"GET, POST, DELETE /combates","Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador"
 
 git clone [https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git](https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git)
+cd proyecto-escalas-de-poder-cambios-nuevos
 
-(Git Bash): python -m venv .venv
-# En Windows: source .venv/Scripts/activate
+python -m venv .venv
+# En Windows (Git Bash):
+source .venv/Scripts/activate
 
-instalar dependencias: pip install -r requirements.txt
+pip install -r requirements.txt
 
-configurar variables de entorno: DATABASE_URL="mysql://usuario:contraseña@host:puerto/base_de_datos"
+DATABASE_URL="mysql://usuario:contraseña@host:puerto/base_de_datos"
 
-iniciar el servidor: uvicorn main:app --reload
-
-accede al navegador: http://127.0.0.1:8000 o http://127.0.0.1:8000/docs
-
-Materia: Desarrollo de software
+uvicorn main:app --reload
 
 Juan David Jácome — Ingeniería de Sistemas y Computación, Universidad Católica de Colombia.
+
+
 
