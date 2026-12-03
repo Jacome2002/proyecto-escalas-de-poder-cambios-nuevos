@@ -1,8 +1,17 @@
 import os
 import uuid
-from fastapi import UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, Request, UploadFile, File, Form, HTTPException
+from fastapi.responses import RedirectResponse
+from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
+
 from database import engine
+from models import Personaje
+from routers.personajes import leer_personajes
+from routers.sagas import leer_sagas
+
+router = APIRouter()
+templates = Jinja2Templates(directory="templates")
 
 router = APIRouter(include_in_schema=True)
 
