@@ -129,3 +129,5 @@ def escribir_personajes(personajes: List[Dict]):
         session.commit()
 
 def leer_combates() -> List[Dict]:
+    with Session(engine) as session:
+        return [c.model_dump() for c in session.exec(select(CombateDB)).all()]
