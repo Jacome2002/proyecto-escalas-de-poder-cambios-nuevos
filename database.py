@@ -41,6 +41,7 @@ class PersonajeDB(SQLModel, table=True):
     ki_base: int
     saga_id: int
     activo: bool = True
+    imagen_url: Optional[str] = Field(default=None, max_length=255)
 
 class CombateDB(SQLModel, table=True):
     __tablename__ = "combates"
@@ -62,6 +63,13 @@ class CombateDB(SQLModel, table=True):
 def inicializar_db():
     """Crea las tablas en MySQL e inserta datos semilla si están vacías."""
     SQLModel.metadata.create_all(engine)
+    from sqlalchemy import text
+    with Session(engine) as session:
+        try:
+            session.exec(text("ALTER TABLE personajes ADD COLUMN imagen_url VARCHAR(255) NULL"))
+            session.commit()
+        except Exception:
+            session.rollback()
     with Session(engine) as session:
         if not session.exec(select(SagaDB)).first():
             session.add_all([

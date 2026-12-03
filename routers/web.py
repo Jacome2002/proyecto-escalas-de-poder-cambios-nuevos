@@ -3,17 +3,12 @@ import uuid
 from fastapi import APIRouter, Request, UploadFile, File, Form, HTTPException
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlmodel import Session, select
-
-from database import engine
-from models import Personaje
-from routers.personajes import leer_personajes
-from routers.sagas import leer_sagas
-
-router = APIRouter()
-templates = Jinja2Templates(directory="templates")
+from sqlalchemy import text
+from sqlmodel import Session
+from database import engine, PersonajeDB, leer_personajes, leer_sagas
 
 router = APIRouter(include_in_schema=True)
+templates = Jinja2Templates(directory="templates")
 
 
 @router.get("/")
@@ -51,15 +46,22 @@ def sagas_page(request: Request):
             "title": "Sagas de Dragon Ball"
         }
     )
+
+
 @router.get("/subir-imagen-web")
 def vista_subir_imagen(request: Request, ok: int = 0):
-    with Session(engine) as session:
-        personajes = session.exec(select(Personaje).where(Personaje.activo == True)).all()
+    personajes = [p for p in leer_personajes() if p["activo"]]
     mensaje = "Imagen guardada en el proyecto y registrada en la base de datos." if ok == 1 else None
     return templates.TemplateResponse(
-        "subir_imagen.html",
-        {"request": request, "personajes": personajes, "mensaje": mensaje}
+        request=request,
+        name="subir_imagen.html",
+        context={
+            "personajes": personajes,
+            "mensaje": mensaje,
+            "title": "Subir Imagen - Rastreador de Ki"
+        }
     )
+
 
 @router.post("/subir-imagen-web")
 async def procesar_subida_imagen(
@@ -87,7 +89,13 @@ async def procesar_subida_imagen(
 
     # 4. Guardar la ruta en la base de datos MySQL
     with Session(engine) as session:
-        personaje = session.get(Personaje, personaje_id)
+        try:
+            session.exec(text("ALTER TABLE personajes ADD COLUMN imagen_url VARCHAR(255) NULL"))
+            session.commit()
+        except Exception:
+            session.rollback()
+
+        personaje = session.get(PersonajeDB, personaje_id)
         if not personaje:
             raise HTTPException(status_code=404, detail="Guerrero no encontrado")
         personaje.imagen_url = f"/static/uploads/{nombre_guardado}"
