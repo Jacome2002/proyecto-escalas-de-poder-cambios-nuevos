@@ -1,47 +1,126 @@
-# proyecto-escalas-de-poder
+# ⚡ DBZ Power Scales — Rastreador de Ki (FastAPI + MySQL)
 
-This project is created and shared on this platform so that Dragon Ball fans, as well as newcomers looking to dive into the world of this anime, can learn about the different power scales of all the characters and their respective races. Additionally, users can create new characters and pit them against each other in battle
+Aplicación web y API REST desarrollada exclusivamente con **FastAPI** para gestionar guerreros, sagas, transformaciones y simulaciones de combate del universo Dragon Ball Z, con persistencia en **MySQL** y despliegue en la nube con **Railway**.
 
-## 🐉 Dragon Ball Z - API de Niveles de Ki (FastAPI)
-
-Proyecto de Desarrollo de Software utilizando FastAPI, Pydantic y Uvicorn.
-
-API RESTful desarrollada en Python utilizando **FastAPI**, **Pydantic** y **Uvicorn**, diseñada para la gestión de niveles de poder, personajes, sagas, transformaciones y simulación de combates en el universo de Dragon Ball Z.
-
-El proyecto implementa una arquitectura modular limpia mediante **`APIRouter`**, persistencia de datos en **archivos CSV** (sin uso de bases de datos relacionales SQL) y **borrado lógico / registro histórico**, cumpliendo con los requerimientos del Proyecto Integrador 2026-2.
+## 🌐 Enlaces en Producción
+* **Aplicación Web:** [https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app](https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app)
+* **Documentación Interactiva (Swagger UI):** [https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app/docs](https://proyecto-escalas-de-poder-cambios-nuevos-production.up.railway.app/docs)
 
 ---
 
-## 📌 Características Principales
-
-- **Arquitectura Modular**: Organización en módulos independientes (`models.py`, `database.py` y subcarpeta `routers/`).
-- **4 Modelos de Datos Completos**: Operaciones CRUD independientes para `Sagas`, `Transformaciones`, `Personajes` y `Combates`.
-- **Persistencia en Disco (CSV)**: Almacenamiento continuo mediante `sagas.csv`, `transformaciones.csv`, `personajes.csv` y `combates.csv`.
-- **Borrado Lógico y Registro Histórico**: Las eliminaciones no destruyen datos, sino que cambian el campo `activo` a `False` para mantener la trazabilidad.
-- **Búsquedas y Filtros Especializados**: Endpoints para consultar por atributos distintos al ID (nombre del personaje, raza, multiplicador de Ki, ganador de combate, etc.).
-- **Regla de Negocio Compleja**: Simulación de combates calculando el Ki efectivo y evaluando la sobrecarga del rastreador (*Scouter > 21,000 unidades de Ki*).
-- **Manejo de Excepciones HTTP**: Respuestas controladas con `HTTPException(status_code=404)` que evitan caídas del servidor ante IDs erróneos.
-- **Documentación Interactiva**: Interfaz visual de pruebas en Swagger UI (`/docs`).
+## 🛠️ Stack Tecnológico
+* **Backend & Framework Principal:** FastAPI (Python 3.13)
+* **ORM y Validación:** SQLModel + Pydantic
+* **Base de Datos:** MySQL (alojada en Railway, conector `PyMySQL`)
+* **Frontend:** Plantillas HTML renderizadas en servidor con Jinja2 y CSS personalizado (`static/style.css`)
+* **Despliegue:** Railway + Uvicorn
 
 ---
 
-## 📂 Estructura del Proyecto
+## 🏗️ Arquitectura del Sistema
 
-```text
+El proyecto sigue una arquitectura modular separada por responsabilidades:
+* **Capa de Rutas (`routers/`):** Endpoints REST independientes por dominio (`sagas`, `transformaciones`, `personajes`, `combates`) y vistas HTML (`web`).
+* **Capa de Presentación (`templates/` y `static/`):** Vistas dinámicas con herencia de plantillas (`base.html`) y estilos CSS propios sin frameworks externos.
+* **Capa de Datos (`database.py`):** Modelos relacionales con SQLModel, conexión segura mediante variables de entorno (`DATABASE_URL`) y reconexión automática (`pool_pre_ping=True`).
+
+### Diagrama Entidad-Relación (Base de Datos)
+
+```mermaid
+erDiagram
+    SAGAS ||--o{ PERSONAJES : contiene
+    PERSONAJES ||--o{ COMBATES : "participa (atacante/defensor)"
+
+    SAGAS {
+        int id PK
+        string nombre
+        int orden_cronologico
+        bool activo
+    }
+    TRANSFORMACIONES {
+        int id PK
+        string nombre
+        float multiplicador_ki
+        bool activo
+    }
+    PERSONAJES {
+        int id PK
+        string nombre
+        string raza
+        int ki_base
+        int saga_id FK
+        bool activo
+    }
+    COMBATES {
+        int id PK
+        int personaje_atacante_id FK
+        float multiplicador_atacante
+        int personaje_defensor_id FK
+        float multiplicador_defensor
+        string ganador_nombre
+        int ki_efectivo_atacante
+        int ki_efectivo_defensor
+        int diferencia_ki
+        bool rastreador_explota
+        string mensaje_combate
+        bool activo
+    }
+
+
+Project structure
+
 fastapi-dbz/
-├── main.py                  # Punto de entrada principal y registro de routers
-├── models.py                # Esquemas Pydantic, DTOs y enumeraciones
-├── database.py              # Funciones de lectura y escritura para archivos CSV
-├── sagas.csv                # Archivo de datos de Sagas
-├── transformaciones.csv     # Archivo de datos de Transformaciones
-├── personajes.csv           # Archivo de datos de Personajes
-├── combates.csv             # Archivo de datos de Combates
-├── mapa_endpoints_fastapi.xlsx # Mapa oficial de endpoints del proyecto
-├── requirements.txt         # Lista de dependencias del proyecto
-├── .gitignore               # Archivos excluidos de Git (venv, pycache, etc.)
-└── routers/
-    ├── __init__.py          # Declaración de paquete de Python
-    ├── sagas.py             # Router CRUD para Sagas
-    ├── transformaciones.py  # Router CRUD para Transformaciones
-    ├── personajes.py        # Router CRUD para Personajes
-    └── combates.py          # Router CRUD y simulación para Combates
+├── routers/
+│   ├── sagas.py             # CRUD de sagas
+│   ├── transformaciones.py  # CRUD de transformaciones y multiplicadores
+│   ├── personajes.py        # CRUD de guerreros
+│   ├── combates.py          # Simulador de combates y lógica de negocio
+│   └── web.py               # Rutas HTML (Jinja2)
+├── static/
+│   └── style.css            # Estilos CSS personalizados
+├── templates/
+│   ├── base.html            # Plantilla base
+│   ├── index.html           # Página de inicio
+│   ├── personajes.html      # Vista de guerreros
+│   └── sagas.html           # Vista de sagas
+├── database.py              # Configuración de MySQL, modelos SQLModel y datos semilla
+├── main.py                  # Punto de entrada de FastAPI
+├── Procfile                 # Comando de arranque para Railway
+├── requirements.txt         # Dependencias del proyecto
+└── .gitignore               # Exclusión de .env, .venv y caché
+
+main endpoints
+
+Método,Ruta,Descripción
+GET,/,Página de inicio del sistema
+GET,/personajes-web,Catálogo visual de guerreros desde MySQL
+GET,/sagas-web,Listado cronológico de sagas
+
+API REST (JSON)
+
+Recurso,Rutas CRUD,Descripción
+Sagas,"GET, POST, PUT, DELETE /sagas",Gestión de arcos cronológicos (con borrado lógico)
+Transformaciones,"GET, POST, PUT, DELETE /transformaciones",Gestión de multiplicadores de Ki
+Personajes,"GET, POST, PUT, DELETE /personajes",Gestión de guerreros vinculados a una saga
+Combates,"GET, POST, DELETE /combates", "Simulación de batallas, cálculo de Ki efectivo y alerta de explosión de rastreador
+
+
+Instalacion y ejecucion local
+
+clonar el repositorio: git clone [https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git](https://github.com/Jacome2002/proyecto-escalas-de-poder-cambios-nuevos.git)
+
+crear y activar el entorno virtual: (Git Bash): python -m venv .venv
+# En Windows: source .venv/Scripts/activate
+
+instalar dependencias: pip install -r requirements.txt
+
+configurar variables de entorno: DATABASE_URL="mysql://usuario:contraseña@host:puerto/base_de_datos"
+
+iniciar el servidor: uvicorn main:app --reload
+
+accede al navegador: http://127.0.0.1:8000 o http://127.0.0.1:8000/docs
+
+Materia: Desarrollo de software
+
+Juan David Jácome — Ingeniería de Sistemas y Computación, Universidad Católica de Colombia.
+
