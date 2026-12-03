@@ -64,7 +64,7 @@ erDiagram
         bool rastreador_explota
         string mensaje_combate
         bool activo
-    }
+    }'''
 
 
 Project structure
