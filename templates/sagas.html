@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Sagas de Dragon Ball</h1>
+<p class="subtitle">Línea cronológica almacenada en MySQL.</p>
+
+<div class="grid">
+  {% for s in sagas %}
+  <article class="card">
+    <span class="badge">Orden #{{ s.orden_cronologico }}</span>
+    <h2>{{ s.nombre }}</h2>
+    <p style="color: var(--muted); font-size: 0.9rem;">ID de Saga: {{ s.id }}</p>
+  </article>
+  {% else %}
+  <p>No hay sagas activas registradas.</p>
+  {% endfor %}
+</div>
+{% endblock %}
