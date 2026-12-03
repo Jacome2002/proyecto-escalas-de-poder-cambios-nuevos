@@ -1,159 +1,131 @@
-import csv
 import os
-from typing import List, Dict
+from typing import List, Dict, Optional
+from dotenv import load_dotenv
+from sqlmodel import SQLModel, Field, create_engine, Session, select
 
-CSV_SAGAS = "sagas.csv"
-CSV_TRANSFORMACIONES = "transformaciones.csv"
-CSV_PERSONAJES = "personajes.csv"
-CSV_COMBATES = "combates.csv"
+load_dotenv()
 
-def inicializar_csv():
-    """Crea los 4 archivos CSV iniciales con datos semilla si no existen."""
-    if not os.path.exists(CSV_SAGAS):
-        with open(CSV_SAGAS, mode="w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["id", "nombre", "orden_cronologico", "activo"])
-            w.writerow([1, "Saga Saiyajin", 1, True])
-            w.writerow([2, "Saga de Freezer", 2, True])
-            w.writerow([3, "Saga de Cell", 3, True])
+DATABASE_URL = os.getenv("DATABASE_URL")
+if not DATABASE_URL:
+    raise ValueError("Falta la variable DATABASE_URL en el archivo .env")
 
-    if not os.path.exists(CSV_TRANSFORMACIONES):
-        with open(CSV_TRANSFORMACIONES, mode="w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["id", "nombre", "multiplicador_ki", "activo"])
-            w.writerow([1, "Kaio-ken x2", 2.0, True])
-            w.writerow([2, "Kaio-ken x4", 4.0, True])
-            w.writerow([3, "Super Saiyajin", 50.0, True])
+# SQLAlchemy/SQLModel requiere el driver pymysql para MySQL
+if DATABASE_URL.startswith("mysql://"):
+    DATABASE_URL = DATABASE_URL.replace("mysql://", "mysql+pymysql://", 1)
 
-    if not os.path.exists(CSV_PERSONAJES):
-        with open(CSV_PERSONAJES, mode="w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow(["id", "nombre", "raza", "ki_base", "saga_id", "activo"])
-            w.writerow([1, "Goku", "Saiyajin", 416, 1, True])
-            w.writerow([2, "Vegeta", "Saiyajin", 18000, 1, True])
-            w.writerow([3, "Raditz", "Saiyajin", 1500, 1, False])
-            w.writerow([4, "Nappa", "Saiyajin", 4000, 1, True])
+engine = create_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 
-    if not os.path.exists(CSV_COMBATES):
-        with open(CSV_COMBATES, mode="w", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            w.writerow([
-                "id", "personaje_atacante_id", "multiplicador_atacante",
-                "personaje_defensor_id", "multiplicador_defensor",
-                "ganador_nombre", "ki_efectivo_atacante", "ki_efectivo_defensor",
-                "diferencia_ki", "rastreador_explota", "mensaje_combate", "activo"
+# --- MODELOS DE TABLAS SQLMODEL ---
+class SagaDB(SQLModel, table=True):
+    __tablename__ = "sagas"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=100)
+    orden_cronologico: int
+    activo: bool = True
+
+class TransformacionDB(SQLModel, table=True):
+    __tablename__ = "transformaciones"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=100)
+    multiplicador_ki: float
+    activo: bool = True
+
+class PersonajeDB(SQLModel, table=True):
+    __tablename__ = "personajes"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    nombre: str = Field(max_length=100)
+    raza: str = Field(max_length=50)
+    ki_base: int
+    saga_id: int
+    activo: bool = True
+
+class CombateDB(SQLModel, table=True):
+    __tablename__ = "combates"
+    id: Optional[int] = Field(default=None, primary_key=True)
+    personaje_atacante_id: int
+    multiplicador_atacante: float
+    personaje_defensor_id: int
+    multiplicador_defensor: float
+    ganador_nombre: str = Field(max_length=100)
+    ki_efectivo_atacante: int
+    ki_efectivo_defensor: int
+    diferencia_ki: int
+    rastreador_explota: bool
+    mensaje_combate: str = Field(max_length=500)
+    activo: bool = True
+
+
+def inicializar_db():
+    """Crea las tablas en MySQL e inserta datos semilla si están vacías."""
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as session:
+        if not session.exec(select(SagaDB)).first():
+            session.add_all([
+                SagaDB(id=1, nombre="Saga Saiyajin", orden_cronologico=1, activo=True),
+                SagaDB(id=2, nombre="Saga de Freezer", orden_cronologico=2, activo=True),
+                SagaDB(id=3, nombre="Saga de Cell", orden_cronologico=3, activo=True),
             ])
-            w.writerow([
-                1, 1, 60.0, 2, 1.0,
-                "Goku", 24960, 18000, 6960, True,
-                "¡Goku gana el combate con una ventaja de 6,960 unidades de Ki! 💥 ¡PÍIII... BUM! El rastreador ha explotado por sobrecarga de Ki.",
-                True
+        if not session.exec(select(TransformacionDB)).first():
+            session.add_all([
+                TransformacionDB(id=1, nombre="Kaio-ken x2", multiplicador_ki=2.0, activo=True),
+                TransformacionDB(id=2, nombre="Kaio-ken x4", multiplicador_ki=4.0, activo=True),
+                TransformacionDB(id=3, nombre="Super Saiyajin", multiplicador_ki=50.0, activo=True),
             ])
+        if not session.exec(select(PersonajeDB)).first():
+            session.add_all([
+                PersonajeDB(id=1, nombre="Goku", raza="Saiyajin", ki_base=416, saga_id=1, activo=True),
+                PersonajeDB(id=2, nombre="Vegeta", raza="Saiyajin", ki_base=18000, saga_id=1, activo=True),
+                PersonajeDB(id=3, nombre="Raditz", raza="Saiyajin", ki_base=1500, saga_id=1, activo=False),
+                PersonajeDB(id=4, nombre="Nappa", raza="Saiyajin", ki_base=4000, saga_id=1, activo=True),
+            ])
+        if not session.exec(select(CombateDB)).first():
+            session.add(
+                CombateDB(
+                    id=1, personaje_atacante_id=1, multiplicador_atacante=60.0,
+                    personaje_defensor_id=2, multiplicador_defensor=1.0,
+                    ganador_nombre="Goku", ki_efectivo_atacante=24960,
+                    ki_efectivo_defensor=18000, diferencia_ki=6960,
+                    rastreador_explota=True,
+                    mensaje_combate="¡Goku gana el combate con una ventaja de 6,960 unidades de Ki! 💥 ¡PÍIII... BUM! El rastreador ha explotado por sobrecarga de Ki.",
+                    activo=True
+                )
+            )
+        session.commit()
 
-# --- SAGAS ---
+
+# Inicializa al arrancar
+inicializar_db()
+
+
+# --- FUNCIONES COMPATIBLES CON TUS ROUTERS ---
 def leer_sagas() -> List[Dict]:
-    inicializar_csv()
-    sagas = []
-    with open(CSV_SAGAS, mode="r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            sagas.append({
-                "id": int(row["id"]),
-                "nombre": row["nombre"],
-                "orden_cronologico": int(row["orden_cronologico"]),
-                "activo": row["activo"].lower() in ("true", "1", "t")
-            })
-    return sagas
+    with Session(engine) as session:
+        return [s.model_dump() for s in session.exec(select(SagaDB)).all()]
 
 def escribir_sagas(sagas: List[Dict]):
-    with open(CSV_SAGAS, mode="w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["id", "nombre", "orden_cronologico", "activo"])
+    with Session(engine) as session:
         for s in sagas:
-            w.writerow([s["id"], s["nombre"], s["orden_cronologico"], s["activo"]])
+            session.merge(SagaDB(**s))
+        session.commit()
 
-# --- TRANSFORMACIONES ---
 def leer_transformaciones() -> List[Dict]:
-    inicializar_csv()
-    trans = []
-    with open(CSV_TRANSFORMACIONES, mode="r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            trans.append({
-                "id": int(row["id"]),
-                "nombre": row["nombre"],
-                "multiplicador_ki": float(row["multiplicador_ki"]),
-                "activo": row["activo"].lower() in ("true", "1", "t")
-            })
-    return trans
+    with Session(engine) as session:
+        return [t.model_dump() for t in session.exec(select(TransformacionDB)).all()]
 
 def escribir_transformaciones(trans: List[Dict]):
-    with open(CSV_TRANSFORMACIONES, mode="w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["id", "nombre", "multiplicador_ki", "activo"])
+    with Session(engine) as session:
         for t in trans:
-            w.writerow([t["id"], t["nombre"], t["multiplicador_ki"], t["activo"]])
+            session.merge(TransformacionDB(**t))
+        session.commit()
 
-# --- PERSONAJES ---
 def leer_personajes() -> List[Dict]:
-    inicializar_csv()
-    personajes = []
-    with open(CSV_PERSONAJES, mode="r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            personajes.append({
-                "id": int(row["id"]),
-                "nombre": row["nombre"],
-                "raza": row["raza"],
-                "ki_base": int(row["ki_base"]),
-                "saga_id": int(row["saga_id"]),
-                "activo": row["activo"].lower() in ("true", "1", "t")
-            })
-    return personajes
+    with Session(engine) as session:
+        return [p.model_dump() for p in session.exec(select(PersonajeDB)).all()]
 
 def escribir_personajes(personajes: List[Dict]):
-    with open(CSV_PERSONAJES, mode="w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow(["id", "nombre", "raza", "ki_base", "saga_id", "activo"])
+    with Session(engine) as session:
         for p in personajes:
-            w.writerow([p["id"], p["nombre"], p["raza"], p["ki_base"], p["saga_id"], p["activo"]])
+            session.merge(PersonajeDB(**p))
+        session.commit()
 
-# --- COMBATES ---
 def leer_combates() -> List[Dict]:
-    inicializar_csv()
-    combates = []
-    with open(CSV_COMBATES, mode="r", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            combates.append({
-                "id": int(row["id"]),
-                "personaje_atacante_id": int(row["personaje_atacante_id"]),
-                "multiplicador_atacante": float(row["multiplicador_atacante"]),
-                "personaje_defensor_id": int(row["personaje_defensor_id"]),
-                "multiplicador_defensor": float(row["multiplicador_defensor"]),
-                "ganador_nombre": row["ganador_nombre"],
-                "ki_efectivo_atacante": int(row["ki_efectivo_atacante"]),
-                "ki_efectivo_defensor": int(row["ki_efectivo_defensor"]),
-                "diferencia_ki": int(row["diferencia_ki"]),
-                "rastreador_explota": row["rastreador_explota"].lower() in ("true", "1", "t"),
-                "mensaje_combate": row["mensaje_combate"],
-                "activo": row["activo"].lower() in ("true", "1", "t")
-            })
-    return combates
-
-def escribir_combates(combates: List[Dict]):
-    with open(CSV_COMBATES, mode="w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
-        w.writerow([
-            "id", "personaje_atacante_id", "multiplicador_atacante",
-            "personaje_defensor_id", "multiplicador_defensor",
-            "ganador_nombre", "ki_efectivo_atacante", "ki_efectivo_defensor",
-            "diferencia_ki", "rastreador_explota", "mensaje_combate", "activo"
-        ])
-        for c in combates:
-            w.writerow([
-                c["id"], c["personaje_atacante_id"], c["multiplicador_atacante"],
-                c["personaje_defensor_id"], c["multiplicador_defensor"],
-                c["ganador_nombre"], c["ki_efectivo_atacante"], c["ki_efectivo_defensor"],
-                c["diferencia_ki"], c["rastreador_explota"], c["mensaje_combate"], c["activo"]
-            ])
