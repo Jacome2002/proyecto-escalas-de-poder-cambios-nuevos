@@ -26,7 +26,7 @@ El proyecto sigue una arquitectura modular separada por responsabilidades:
 
 ### Diagrama Entidad-Relación (Base de Datos)
 
-```mermaid
+mermaid
 erDiagram
     SAGAS ||--o{ PERSONAJES : contiene
     PERSONAJES ||--o{ COMBATES : participa
@@ -64,14 +64,11 @@ erDiagram
         boolean rastreador_explota
         string mensaje_combate
         boolean activo
-    }'''
+    }
 
----
+Project structure
 
 
-## Project structure
-
-'''text
 fastapi-dbz/
 ├── routers/
 │   ├── sagas.py             # CRUD de sagas
