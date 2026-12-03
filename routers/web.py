@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Request
 from templating import templates
+from database import leer_personajes, leer_sagas
 
-# 👇 Ajusta este import según cómo llames a tus funciones de lectura de BD
-# Ejemplo siguiendo la estructura de clase:
-from data.db.operations import read_all_personajes_db, read_all_sagas_db
-
-# include_in_schema=True permite verlo en /docs como hizo el profe para probar,
-# o cámbialo a False si quieres ocultarlo de Swagger UI.
 router = APIRouter(include_in_schema=True)
 
 
@@ -23,9 +18,7 @@ def home(request: Request):
 
 @router.get("/personajes-web")
 def personajes_page(request: Request):
-    # Llamamos a la base de datos (o lista de personajes)
-    personajes = read_all_personajes_db()
-    
+    personajes = [p for p in leer_personajes() if p["activo"]]
     return templates.TemplateResponse(
         request=request,
         name="personajes.html",
@@ -38,8 +31,7 @@ def personajes_page(request: Request):
 
 @router.get("/sagas-web")
 def sagas_page(request: Request):
-    sagas = read_all_sagas_db()
-    
+    sagas = [s for s in leer_sagas() if s["activo"]]
     return templates.TemplateResponse(
         request=request,
         name="sagas.html",
